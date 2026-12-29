@@ -23,8 +23,8 @@ const chainlinkAbi = parseAbi(['function latestAnswer() external view returns (i
 /**
  * Internal function to fetch token prices from Chainlink feeds
  */
-async function fetchPrice(token: 'OGN' | 'OETH' | 'superOETHb' | 'OUSD' | 'WETH' | 'USDC'): Promise<number> {
-  if (token === 'OUSD' || token === 'USDC') return 1
+async function fetchPrice(token: 'OGN' | 'OETH' | 'superOETHb' | 'OUSD' | 'WETH' | 'USDC' | 'USDe'): Promise<number> {
+  if (token === 'OUSD' || token === 'USDC' || token === 'USDe') return 1
 
   // ETH derivatives should use ETH price
   if (token === 'OETH' || token === 'superOETHb' || token === 'WETH') {
