@@ -1,5 +1,5 @@
 import { MessageFlags } from 'discord.js'
-import { createProcessor } from 'topics'
+import { createProcessor, isolateErrors } from 'topics'
 import { mainnet } from 'viem/chains'
 
 import { notifyDiscord } from '@notify/discord'
@@ -17,7 +17,7 @@ createProcessor({
   setup: (p) => {
     p.addLog(buybackFilter.value)
   },
-  process: async (ctx) => {
+  process: isolateErrors('OGN Buybacks', async (ctx) => {
     const buybackArray = await getBuybacks(ctx, minimumDollarValue)
     for (const {
       valueFormatted,
@@ -78,5 +78,5 @@ https://app.originprotocol.com/#/ogn/staking
         flags: MessageFlags.SuppressEmbeds,
       })
     }
-  },
+  }),
 })

@@ -2,7 +2,7 @@ import dayjs from 'dayjs'
 import { MessageFlags } from 'discord.js'
 import { pick } from 'lodash'
 import { createEventProcessor } from 'templates/event'
-import { createProcessor } from 'topics'
+import { createProcessor, isolateErrors } from 'topics'
 import { formatUnits } from 'viem'
 import { mainnet } from 'viem/chains'
 
@@ -25,7 +25,7 @@ createProcessor({
   setup: (p) => {
     p.addLog(buybackFilter.value)
   },
-  process: async (ctx) => {
+  process: isolateErrors('OGN Alerts', async (ctx) => {
     const buybackArray = await getBuybacks(ctx)
     for (const {
       valueNumber,
@@ -127,7 +127,7 @@ https://app.originprotocol.com/#/ogn/staking
         })
       }
     }
-  },
+  }),
 })
 
 // Stakes

@@ -7,10 +7,29 @@ import * as erc20Abi from '@abi/erc20'
 import { Context, logFilter } from '@originprotocol/squid-utils'
 import { registerLogFilter } from '@processors/persistence-filters'
 
-import { OGN_ADDRESS, OGN_REWARDS_SOURCE_ADDRESS, XOGN_ADDRESS, buybacks } from './addresses'
-import { getAddressName } from './addresses/names'
+import {
+  OETH_ADDRESS,
+  OGN_ADDRESS,
+  OGN_REWARDS_SOURCE_ADDRESS,
+  OUSD_ADDRESS,
+  USDC_ADDRESS,
+  USDE_ADDRESS,
+  WETH_ADDRESS,
+  XOGN_ADDRESS,
+  buybacks,
+} from './addresses'
 import { convertToUsd } from './pricing'
 import { squid } from './subsquid'
+
+const buybackTokens = new Map([
+  [OUSD_ADDRESS, { name: 'OUSD', decimals: 18 }],
+  [OETH_ADDRESS, { name: 'OETH', decimals: 18 }],
+  [WETH_ADDRESS, { name: 'WETH', decimals: 18 }],
+  [USDC_ADDRESS, { name: 'USDC', decimals: 6 }],
+  [USDE_ADDRESS, { name: 'USDe', decimals: 18 }],
+  ['0x4e3fbd56cd56c3e72c1403e103b45db9da5b9d2b', { name: 'CVX', decimals: 18 }],
+] as const)
+type BuybackTokenAddress = Parameters<typeof buybackTokens.get>[0]
 
 export const buybackFilter = logFilter({
   address: [OGN_ADDRESS],
@@ -39,17 +58,24 @@ export const getBuybacks = async (ctx: Context, minimumDollarValue: number = 0) 
           }),
         )
 
-        const transferFrom = transactionTransfersData.find((l) => l.data.from.toLowerCase() === buybacks.operator)
-        if (!transferFrom) continue
+        const transferFrom = transactionTransfersData.find(
+          (l) =>
+            l.data.from.toLowerCase() === buybacks.operator &&
+            l.data.value > 0n &&
+            buybackTokens.has(l.log.address as BuybackTokenAddress),
+        )
+        if (!transferFrom) {
+          console.warn(`No known buyback token spent in tx ${log.transactionHash}, skipping`)
+          continue
+        }
 
         const tokenOut = transferFrom.log.address
-        const tokenOutName = getAddressName(tokenOut)
-        const tokenOutDecimals = await new erc20Abi.Contract(ctx, block.header, tokenOut).decimals()
+        const { name: tokenOutName, decimals: tokenOutDecimals } = buybackTokens.get(tokenOut as BuybackTokenAddress)!
         const tokenOutValueNumber = Number(formatUnits(transferFrom.data.value, tokenOutDecimals))
         const tokenOutValueFormatted = tokenOutValueNumber.toLocaleString('en-US', {
           maximumFractionDigits: 2,
         })
-        const tokenOutPrice = await convertToUsd(tokenOutValueNumber, tokenOutName as any).catch((err) => {
+        const tokenOutPrice = await convertToUsd(tokenOutValueNumber, tokenOutName).catch((err) => {
           console.error(`Failed to price buyback token ${tokenOutName} (tx ${log.transactionHash}), using $0`, err)
           return 0
         })

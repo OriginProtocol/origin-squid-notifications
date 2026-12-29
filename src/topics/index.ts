@@ -3,7 +3,7 @@
  */
 import fs from 'node:fs'
 
-import { Processor, traceFilter } from '@originprotocol/squid-utils'
+import { Context, Processor, traceFilter } from '@originprotocol/squid-utils'
 
 import { NotifyTarget, Severity, Topic } from '../notify/const'
 
@@ -33,6 +33,14 @@ const processors: NotificationProcessor[] = []
 export const createProcessor = (processor: NotificationProcessor) => {
   if (!process.env.PROCESSOR || processor.name?.includes(process.env.PROCESSOR)) {
     processors.push(processor)
+  }
+}
+
+export const isolateErrors = (name: string, process: (ctx: Context) => Promise<void>) => async (ctx: Context) => {
+  try {
+    await process(ctx)
+  } catch (err) {
+    console.error(`${name} processor failed, skipping batch`, err)
   }
 }
 
