@@ -49,7 +49,10 @@ export const getBuybacks = async (ctx: Context, minimumDollarValue: number = 0) 
         const tokenOutValueFormatted = tokenOutValueNumber.toLocaleString('en-US', {
           maximumFractionDigits: 2,
         })
-        const tokenOutPrice = await convertToUsd(tokenOutValueNumber, tokenOutName as any)
+        const tokenOutPrice = await convertToUsd(tokenOutValueNumber, tokenOutName as any).catch((err) => {
+          console.error(`Failed to price buyback token ${tokenOutName} (tx ${log.transactionHash}), using $0`, err)
+          return 0
+        })
         if (tokenOutPrice < minimumDollarValue) {
           continue
         }
